@@ -138,7 +138,7 @@ function finish() {
   setMode(state.mode);
   updateTargets();
   get('panel-title').textContent = mode === 'won' ? '关卡完成!' : '游戏结束';
-  get('panel-stats').textContent = `${state.score.toLocaleString('ko-KR')}分 · 打击 ${state.hits}次 · 碎片 ${state.caught}个已击飞`;
+  get('panel-stats').textContent = `${state.score.toLocaleString('zh-CN')}分 · 打击 ${state.hits}次 · 碎片 ${state.caught}个已击飞`;
   get('resume').hidden = true;
   if (mode === 'won') setTimeout(() => { if (mode === 'won' && !panel.open) panel.showModal(); }, reduceMotion ? 0 : 470);
   else panel.showModal();

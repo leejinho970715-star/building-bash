@@ -138,7 +138,7 @@ function finish() {
   setMode(state.mode);
   updateTargets();
   get('panel-title').textContent = mode === 'won' ? 'Stage cleared!' : 'Game over';
-  get('panel-stats').textContent = `${state.score.toLocaleString('ko-KR')} pts · Smashes ${state.hits} · Debris ${state.caught} cleared`;
+  get('panel-stats').textContent = `${state.score.toLocaleString('en')} pts · Smashes ${state.hits} · Debris ${state.caught} cleared`;
   get('resume').hidden = true;
   if (mode === 'won') setTimeout(() => { if (mode === 'won' && !panel.open) panel.showModal(); }, reduceMotion ? 0 : 470);
   else panel.showModal();

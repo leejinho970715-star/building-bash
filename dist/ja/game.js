@@ -138,7 +138,7 @@ function finish() {
   setMode(state.mode);
   updateTargets();
   get('panel-title').textContent = mode === 'won' ? 'ステージクリア!' : 'ゲームオーバー';
-  get('panel-stats').textContent = `${state.score.toLocaleString('ko-KR')}点・打撃 ${state.hits}回・破片 ${state.caught}個を撃退`;
+  get('panel-stats').textContent = `${state.score.toLocaleString('ja')}点・打撃 ${state.hits}回・破片 ${state.caught}個を撃退`;
   get('resume').hidden = true;
   if (mode === 'won') setTimeout(() => { if (mode === 'won' && !panel.open) panel.showModal(); }, reduceMotion ? 0 : 470);
   else panel.showModal();
