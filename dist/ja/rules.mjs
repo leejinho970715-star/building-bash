@@ -1,0 +1,78 @@
+export const stages = [
+  { id: 'office', name: '憂うつな職場', art: 0, hp: 92, color: '#73f4d8', cadence: 5, flight: 2.15 },
+  { id: 'school', name: 'ストレスのたまる学校', art: 1, hp: 108, color: '#ffdf7d', cadence: 4, flight: 1.95 },
+  { id: 'house', name: 'ライバルの家', art: 2, hp: 124, color: '#f5a7ff', cadence: 3, flight: 1.76 },
+];
+
+export const tools = [
+  { name: 'ピクセルハンマー', icon: '✦', power: 2, delay: .23, bonus: 110, hint: 'バランス型' },
+  { name: '衝撃グローブ', icon: '▣', power: 1, delay: .12, bonus: 160, hint: '連打・破片ボーナス' },
+  { name: 'アーケードハンマー', icon: '▰', power: 3, delay: .38, bonus: 85, hint: '重い一撃' },
+];
+
+export function newRound(stage, tool) {
+  return { stage, tool, hp: stage.hp, life: 5, score: 0, hits: 0, caught: 0, combo: 0,
+    time: 0, available: 0, nextId: 0, debris: [], mode: 'playing' };
+}
+
+export function strike(state, random = Math.random) {
+  if (state.mode !== 'playing' || state.time < state.available) return false;
+  const damage = Math.min(state.hp, state.tool.power);
+  state.hp -= damage;
+  state.hits += 1;
+  state.score += damage * 15;
+  state.available = state.time + state.tool.delay;
+  const cadence = Math.max(2, state.stage.cadence - Number(state.hp < state.stage.hp / 2));
+  if (state.hp === 0) {
+    state.score += state.life * 250;
+    state.debris.length = 0;
+    state.mode = 'won';
+  } else if (state.hits % cadence === 0 && state.debris.length < 5) {
+    const x = .15 + random() * .7;
+    state.debris.push({
+      id: ++state.nextId, age: 0, duration: state.stage.flight,
+      x, y: .55 + random() * .26, turn: (random() < .5 ? -1 : 1),
+    });
+  }
+  return true;
+}
+
+export function intercept(state, id) {
+  if (state.mode !== 'playing') return false;
+  const index = state.debris.findIndex(chunk => chunk.id === id);
+  if (index < 0) return false;
+  state.debris.splice(index, 1);
+  state.caught += 1;
+  state.combo += 1;
+  state.score += state.tool.bonus + Math.min(8, state.combo - 1) * 30;
+  return true;
+}
+
+export function tick(state, dt) {
+  if (state.mode !== 'playing') return 0;
+  state.time += dt;
+  let damage = 0;
+  for (const chunk of state.debris) {
+    chunk.age += dt;
+    if (chunk.age >= chunk.duration) damage += 1;
+  }
+  if (!damage) return 0;
+  state.life = Math.max(0, state.life - damage);
+  state.combo = 0;
+  state.debris = state.debris.filter(chunk => chunk.age < chunk.duration);
+  if (!state.life) {
+    state.mode = 'lost';
+    state.debris.length = 0;
+  }
+  return damage;
+}
+
+export function project(chunk) {
+  const p = Math.min(1, chunk.age / chunk.duration);
+  return {
+    x: .5 + (chunk.x - .5) * (.15 + .85 * p),
+    y: .42 + (chunk.y - .42) * p ** 1.4 - Math.sin(p * Math.PI) * .14,
+    z: -255 + 570 * p, turn: p * chunk.turn * 5,
+    size: 20 + 44 * p,
+  };
+}
