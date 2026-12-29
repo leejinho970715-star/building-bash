@@ -69,3 +69,15 @@ dialog li+li{margin-top:8px}
 @media(max-width:560px){.brand img{width:31px;height:31px}.utility{gap:4px}.utility .button{padding-inline:7px;font-size:14px}.top{margin-bottom:9px}.stages,.tools{gap:5px}.choice small,.choice .hits{font-size:12px}.choice strong{font-size:15px}.play{padding:8px}.arena{aspect-ratio:1/1.02}.integrity{top:6px;left:6px;right:6px}.play-controls .button{min-height:48px}.telemetry{gap:5px}.telemetry>div{padding:5px}.telemetry span{font-size:12px}}
 @media(orientation:landscape) and (max-height:560px){body[data-mode="playing"] .top{display:none}.arena{max-height:calc(100dvh - 130px);min-height:164px}.play-hint{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+
+@media (pointer:coarse) and (max-height:560px) and (orientation:landscape) {
+  body[data-mode=playing] :is(.language-menu,.game-credit,.play-hint) {display:none}
+  body[data-mode=playing] .cabinet {padding-block:4px;margin-block:0}
+  body[data-mode=playing] .arena {height:calc(100dvh - 151px);width:100%;min-height:135px}
+  .play-controls {margin-top:4px}
+  .play-controls .button {min-height:44px}
+}
+
+@media (pointer:coarse) and (orientation:portrait) and (max-height:710px) {
+  body[data-mode=playing] :is(.language-menu,.top,.game-credit) {display:none}
+}
