@@ -8,6 +8,7 @@ const ctx = field.getContext('2d');
 const audio = createAudio();
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const art = [];
+const debrisArt = [];
 const targets = new Map();
 const particles = [];
 const panel = get('round-panel');
@@ -209,12 +210,12 @@ function draw() {
   }
   if (!rendered) {
     for (const chunk of state.debris) {
-      const point = project(chunk);
+      const point = project(chunk); const image = debrisArt[(chunk.id - 1) % debrisArt.length];
       ctx.save();
       ctx.translate(point.x * width, point.y * height);
       ctx.rotate(point.turn);
-      ctx.fillStyle = state.stage.color;
-      ctx.fillRect(-point.size / 4, -point.size / 4, point.size / 2, point.size / 2);
+      ctx.imageSmoothingEnabled = false; if (image) { const w = point.size * 1.45; ctx.drawImage(image, -w / 2, -w / image.width * image.height / 2, w, w / image.width * image.height); } else { ctx.fillStyle = state.stage.color;
+      ctx.fillRect(-point.size / 4, -point.size / 4, point.size / 2, point.size / 2); }
       ctx.restore();
     }
   }
@@ -332,7 +333,7 @@ async function boot() {
       await image.decode();
       art[i] = image;
     }));
-  } catch {
+  await Promise.all(['blue', 'green', 'purple', 'red', 'sky', 'yellow'].map(async (name, i) => { const image = new Image(); image.src = `./art/debris-${name}.png`; await image.decode(); debrisArt[i] = image; })); } catch {
     get('start').textContent = '에셋 불러오기 실패';
     get('boot-error').textContent = '페이지를 새로고침해 주세요.';
     get('boot-error').hidden = false;
