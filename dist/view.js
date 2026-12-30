@@ -26,10 +26,20 @@ export function createScene(field, tiles) {
   const spotlight = new THREE.DirectionalLight(0xe7f3ff, 1.8);
   spotlight.position.set(-2, 4, 7);
   scene.add(spotlight);
-  const geometry = new THREE.BoxGeometry(1, 1, 1);
-  const debrisMaterial = new THREE.MeshStandardMaterial({ color: 0xffc77c, roughness: .75 });
+  // Debris uses the same studded brick artwork as the cover thumbnail.
+  const debrisNames = ['blue', 'green', 'purple', 'red', 'sky', 'yellow'];
+  const debrisAspects = debrisNames.map(() => 1.2);
+  const debrisMaterials = debrisNames.map((name, index) => {
+    const texture = new THREE.TextureLoader().load(`./art/debris-${name}.png`, loaded => {
+      debrisAspects[index] = loaded.image.width / loaded.image.height;
+    });
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.magFilter = THREE.NearestFilter;
+    return new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: .15, side: THREE.DoubleSide });
+  });
+  const geometry = new THREE.PlaneGeometry(1, 1);
   const pool = Array.from({ length: 5 }, () => {
-    const mesh = new THREE.Mesh(geometry, debrisMaterial);
+    const mesh = new THREE.Mesh(geometry, debrisMaterials[0]);
     scene.add(mesh);
     return mesh;
   });
@@ -55,15 +65,17 @@ export function createScene(field, tiles) {
       const factor = position(model, .5 + kick * .013, .55, 0);
       model.scale.setScalar(Math.min(width * .77, height * .80) * factor * scale);
       model.rotation.set(0, kick * .15, kick * .08);
-      debrisMaterial.color.set(state.stage.color);
       for (const [index, mesh] of pool.entries()) {
         const chunk = state.debris[index];
         mesh.visible = Boolean(chunk);
         if (!chunk) continue;
         const projected = project(chunk);
         const px = position(mesh, projected.x, projected.y, projected.z);
-        mesh.scale.setScalar(projected.size * px * .56);
-        mesh.rotation.set(projected.turn, projected.turn * .62, projected.turn * 1.3);
+        const artIndex = (chunk.id - 1) % debrisMaterials.length;
+        mesh.material = debrisMaterials[artIndex];
+        const width = projected.size * px * 1.45;
+        mesh.scale.set(width, width / debrisAspects[artIndex], 1);
+        mesh.rotation.set(Math.sin(projected.turn * 1.3) * .3, Math.cos(projected.turn) * .25, projected.turn);
       }
       renderer.render(scene, camera);
       return true;
