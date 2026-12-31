@@ -103,11 +103,19 @@ function burst(x, y, color, count) {
 }
 
 function hit() {
-  if (mode !== 'playing' || !strike(state)) return;
+  if (mode !== 'playing') return;
+  const before = state.hp / state.stage.hp;
+  if (!strike(state)) return;
   shake = reduceMotion ? 0 : 1;
   audio.fx('hit');
   burst(.5, .56, state.stage.color, 13);
-  announce(state.debris.some(chunk => chunk.age === 0) ? '파편 접근!' : `−${state.tool.power} 내구도`);
+  const damage = 1 - state.hp / state.stage.hp;
+  burst(.5, .82, '#8d7fa8', Math.round(3 + damage * 16));
+  burst(.5, .86, '#5c4a72', Math.round(damage * 10));
+  const milestone = [[.25, '건물이 기울기 시작해요!'], [.5, '벽에 금이 쩍쩍 가요!'], [.75, '거의 무너져 가요!']]
+    .find(([at]) => before > 1 - at && state.hp / state.stage.hp <= 1 - at);
+  announce(milestone && state.mode !== 'won' ? milestone[1]
+    : state.debris.some(chunk => chunk.age === 0) ? '파편 접근!' : `−${state.tool.power} 내구도`);
   updateHud();
   if (state.mode === 'won') {
     burst(.5, .53, '#ffcc77', 70);
@@ -200,13 +208,19 @@ function draw() {
     field.height = height;
   }
   ctx.clearRect(0, 0, width, height);
-  const scale = .89 + state.hp / state.stage.hp * .11;
+  const damageRatio = state.stage.hp ? 1 - state.hp / state.stage.hp : 0;
+  const scale = .82 + state.hp / state.stage.hp * .18;
   const kick = shake * Math.sin(now / 27);
   const rendered = scene?.draw(state, width, height, scale, kick);
   const size = Math.min(width * .77, height * .80) * scale;
   if (!rendered && state.mode !== 'won') {
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(art[state.stage.art], (.5 + kick * .013) * width - size / 2, .55 * height - size / 2, size, size);
+    ctx.save();
+    ctx.translate((.5 + kick * .013 + damageRatio * .012) * width, (.55 + damageRatio * .05) * height);
+    ctx.rotate(damageRatio * .1);
+    ctx.scale(1 + damageRatio * .04, 1 - damageRatio * .13);
+    ctx.drawImage(art[state.stage.art], -size / 2, -size / 2, size, size);
+    ctx.restore();
   }
   if (!rendered) {
     for (const chunk of state.debris) {
@@ -220,16 +234,30 @@ function draw() {
     }
   }
   if (state.hp > 0 && state.hp < state.stage.hp) {
-    const count = Math.ceil(6 * (1 - state.hp / state.stage.hp));
-    const cracks = [[-.14,-.04],[.10,-.09],[-.06,.08],[.13,.14],[-.15,.19],[.015,.20]];
-    ctx.lineWidth = 3;
-    for (const [dx, dy] of cracks.slice(0, count)) {
-      const x = width * (.5 + kick * .013) + dx * size;
-      const y = height * .55 + dy * size;
+    const count = Math.ceil(14 * damageRatio);
+    const cracks = [[-.14,-.04],[.10,-.09],[-.06,.08],[.13,.14],[-.15,.19],[.015,.20],
+      [-.20,.02],[.18,-.02],[-.02,-.16],[.06,.26],[-.11,.28],[.20,.22],[-.22,.14],[.02,-.02]];
+    const reach = (.55 + damageRatio * .9) * size / 10;
+    ctx.lineWidth = 2 + damageRatio * 3;
+    ctx.lineCap = 'round';
+    for (const [index, [dx, dy]] of cracks.slice(0, count).entries()) {
+      const x = width * (.5 + kick * .013 + damageRatio * .012) + dx * size;
+      const y = height * (.55 + damageRatio * .05) + dy * size;
+      const lean = (index % 3 - 1) * .35;
       ctx.beginPath();
       ctx.strokeStyle = '#231931';
-      ctx.moveTo(x, y - 10); ctx.lineTo(x - 6, y); ctx.lineTo(x + 4, y + 3); ctx.lineTo(x, y + 13);
+      ctx.moveTo(x, y - reach);
+      ctx.lineTo(x - reach * .45 + lean * reach, y - reach * .3);
+      ctx.lineTo(x + reach * .3, y + reach * .15);
+      ctx.lineTo(x - reach * .2 + lean * reach, y + reach * .55);
+      ctx.lineTo(x + reach * .15, y + reach);
       ctx.stroke();
+      if (damageRatio > .45) {
+        ctx.beginPath();
+        ctx.moveTo(x + reach * .3, y + reach * .15);
+        ctx.lineTo(x + reach * .95, y + reach * .5);
+        ctx.stroke();
+      }
     }
   }
   for (const part of particles) {
