@@ -1,7 +1,7 @@
 export const stages = [
-  { id: 'office', name: '나를 괴롭히는 직장', art: 0, hp: 92, color: '#73f4d8', cadence: 5, flight: 2.15 },
-  { id: 'school', name: '스트레스 받는 학교', art: 1, hp: 108, color: '#ffdf7d', cadence: 4, flight: 1.95 },
-  { id: 'house', name: '원수의 집', art: 2, hp: 124, color: '#f5a7ff', cadence: 3, flight: 1.76 },
+  { id: 'office', name: '나를 괴롭히는 직장', art: 0, hp: 46, color: '#73f4d8', cadence: 5, flight: 2.15 },
+  { id: 'school', name: '스트레스 받는 학교', art: 1, hp: 64, color: '#ffdf7d', cadence: 4, flight: 1.95 },
+  { id: 'house', name: '원수의 집', art: 2, hp: 82, color: '#f5a7ff', cadence: 3, flight: 1.76 },
 ];
 
 export const tools = [
@@ -10,8 +10,14 @@ export const tools = [
   { name: '아케이드 해머', icon: '▰', power: 3, delay: .38, bonus: 85, hint: '묵직한 타격' },
 ];
 
-export function newRound(stage, tool) {
-  return { stage, tool, hp: stage.hp, life: 5, score: 0, hits: 0, caught: 0, combo: 0,
+export function newRound(stage, tool, level = 1, carry = {}) {
+  const scaled = { ...stage,
+    hp: Math.round(stage.hp * (1 + (level - 1) * .35)),
+    cadence: Math.max(2, stage.cadence - Math.floor((level - 1) / 2)),
+    flight: Math.max(.95, stage.flight - (level - 1) * .12) };
+  return { stage: scaled, tool, level, hp: scaled.hp,
+    life: Math.min(5, carry.life ?? 5), score: carry.score ?? 0,
+    hits: 0, caught: 0, combo: 0,
     time: 0, available: 0, nextId: 0, debris: [], mode: 'playing' };
 }
 

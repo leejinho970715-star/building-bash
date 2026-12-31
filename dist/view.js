@@ -62,9 +62,12 @@ export function createScene(field, tiles) {
       }
       model.material = materials[state.stage.art];
       model.visible = state.mode !== 'won';
-      const factor = position(model, .5 + kick * .013, .55, 0);
-      model.scale.setScalar(Math.min(width * .77, height * .80) * factor * scale);
-      model.rotation.set(0, kick * .15, kick * .08);
+      // Progressive collapse: the building tilts, sinks and squashes as HP falls.
+      const damage = state.stage.hp ? 1 - state.hp / state.stage.hp : 0;
+      const factor = position(model, .5 + kick * .013 + damage * .012, .55 + damage * .05, 0);
+      const modelSize = Math.min(width * .77, height * .80) * factor * scale;
+      model.scale.set(modelSize * (1 + damage * .04), modelSize * (1 - damage * .13), 1);
+      model.rotation.set(0, kick * .15, kick * .08 + damage * .1);
       for (const [index, mesh] of pool.entries()) {
         const chunk = state.debris[index];
         mesh.visible = Boolean(chunk);
