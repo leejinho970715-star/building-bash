@@ -13,8 +13,10 @@ export const tools = [
 export function newRound(stage, tool, level = 1, carry = {}) {
   const scaled = { ...stage,
     hp: Math.round(stage.hp * (1 + (level - 1) * .35)),
-    cadence: Math.max(2, stage.cadence - Math.floor((level - 1) / 2)),
-    flight: Math.max(.95, stage.flight - (level - 1) * .12) };
+    cadence: Math.max(2, stage.cadence - (level - 1)),
+    flight: Math.max(.95, stage.flight - .24 - (level - 1) * .18),
+    burst: level >= 3 ? 3 : 2,
+    cap: Math.min(10, 6 + (level - 1) * 2) };
   return { stage: scaled, tool, level, hp: scaled.hp,
     life: Math.min(5, carry.life ?? 5), score: carry.score ?? 0,
     hits: 0, caught: 0, combo: 0,
@@ -33,12 +35,15 @@ export function strike(state, random = Math.random) {
     state.score += state.life * 250;
     state.debris.length = 0;
     state.mode = 'won';
-  } else if (state.hits % cadence === 0 && state.debris.length < 5) {
-    const x = .15 + random() * .7;
-    state.debris.push({
-      id: ++state.nextId, age: 0, duration: state.stage.flight,
-      x, y: .55 + random() * .26, turn: (random() < .5 ? -1 : 1),
-    });
+  } else if (state.hits % cadence === 0 && state.debris.length < state.stage.cap) {
+    const count = Math.min(state.stage.burst, state.stage.cap - state.debris.length);
+    for (let i = 0; i < count; i += 1) {
+      const x = .15 + random() * .7;
+      state.debris.push({
+        id: ++state.nextId, age: 0, duration: state.stage.flight,
+        x, y: .55 + random() * .26, turn: (random() < .5 ? -1 : 1),
+      });
+    }
   }
   return true;
 }
