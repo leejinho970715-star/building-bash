@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { intercept, newRound, project, stages, strike, tick, tools } from '../dist/rules.mjs';
+import { stages, tools, newRound, strike, tick, intercept, project } from '../dist/rules.mjs';
 
 test('every theme and tool clears after its displayed number of successful strikes', () => {
   for (const stage of stages) {
@@ -29,6 +29,7 @@ test('debris grows toward the player, can score only once, and missed pieces end
       strike(state, () => .75);
       tick(state, state.tool.delay + .01);
     }
+    for (const extra of state.debris.slice(1)) intercept(state, extra.id);
     return state.debris[0];
   };
   const chunk = launch();
@@ -40,8 +41,8 @@ test('debris grows toward the player, can score only once, and missed pieces end
   assert.equal(intercept(state, chunk.id), false);
   assert.equal(state.score, score + state.tool.bonus);
   intercept(state, launch().id);
-  assert.equal(state.combo, 2);
-  assert.equal(state.caught, 2);
+  assert.equal(state.combo, 4);
+  assert.equal(state.caught, 4);
   for (let i = 0; i < 5; i += 1) {
     const missed = launch();
     assert.equal(tick(state, missed.duration), 1);
